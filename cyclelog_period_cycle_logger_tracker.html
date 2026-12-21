@@ -1,0 +1,2472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CycleLog — Period Cycle Logger &amp; Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    /* Dark Mode Overrides */
+    html.dark body {
+      background: linear-gradient(to bottom, #160d18, #120f17, #0b0a0f) !important;
+      color: #f1f5f9 !important;
+    }
+    html.dark #app-shell {
+      background-color: rgba(17, 15, 24, 0.72) !important;
+      border-color: rgba(244, 114, 182, 0.16) !important;
+    }
+    html.dark #app-header {
+      background-color: rgba(23, 19, 32, 0.88) !important;
+      border-color: rgba(244, 114, 182, 0.16) !important;
+    }
+    html.dark #bottom-nav {
+      background-color: rgba(23, 19, 32, 0.94) !important;
+      border-color: rgba(244, 114, 182, 0.16) !important;
+    }
+    html.dark .bg-white,
+    html.dark .bg-white\/80 {
+      background-color: #1c1826 !important;
+    }
+    html.dark .bg-pink-50\/80,
+    html.dark .bg-pink-50\/50,
+    html.dark .bg-pink-50\/40,
+    html.dark .bg-pink-50\/30 {
+      background-color: rgba(244, 114, 182, 0.1) !important;
+    }
+    html.dark .border-pink-100,
+    html.dark .border-pink-200,
+    html.dark .border-slate-100,
+    html.dark .border-slate-200 {
+      border-color: rgba(244, 114, 182, 0.18) !important;
+    }
+    html.dark .text-slate-900 {
+      color: #f8fafc !important;
+    }
+    html.dark .text-slate-800 {
+      color: #e2e8f0 !important;
+    }
+    html.dark .text-slate-700 {
+      color: #cbd5e1 !important;
+    }
+    html.dark .text-slate-600 {
+      color: #94a3b8 !important;
+    }
+    html.dark .text-slate-500 {
+      color: #94a3b8 !important;
+    }
+    html.dark .text-rose-800 {
+      color: #fda4af !important;
+    }
+    html.dark .text-rose-900 {
+      color: #ffe4e6 !important;
+    }
+    html.dark input[type="text"],
+    html.dark input[type="search"] {
+      background-color: #14111c !important;
+      color: #f8fafc !important;
+      border-color: rgba(244, 114, 182, 0.25) !important;
+    }
+    html.dark #date-popover {
+      background: linear-gradient(to bottom, #24192a, #1b1624) !important;
+      border-color: rgba(244, 114, 182, 0.28) !important;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5) !important;
+    }
+    html.dark #pop-prev,
+    html.dark #pop-next {
+      background-color: #2c2235 !important;
+      color: #fda4af !important;
+    }
+    html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+      border-color: rgba(244, 114, 182, 0.12) !important;
+    }
+  </style>
+</head>
+<body id="app-body" class="bg-gradient-to-b from-pink-50 via-rose-50/50 to-white text-slate-800 min-h-screen antialiased transition-colors duration-300">
+  <!-- Mobile App Shell -->
+  <div id="app-shell" class="max-w-md mx-auto min-h-screen flex flex-col bg-white/40 sm:shadow-xl sm:border-x sm:border-pink-100/80 relative">
+    <!-- Top App Bar -->
+    <header id="app-header" class="sticky top-0 z-20 bg-white/85 backdrop-blur-md border-b border-pink-100 px-3.5 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <div id="app-logo" class="w-8 h-8 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center text-sm shadow-sm shrink-0" aria-hidden="true">
+          &#127800;
+        </div>
+        <div>
+          <h1 class="text-sm font-bold tracking-tight text-slate-900 leading-tight">CycleLog</h1>
+          <p id="version-badge" class="text-[10px] font-semibold uppercase tracking-wider text-rose-600 leading-tight">v13 &bull; Live Check-In</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <!-- Soft Theme Switcher -->
+        <div class="flex items-center gap-0.5 bg-pink-50/80 rounded-full border border-pink-100 p-0.5" role="group" aria-label="Color theme">
+          <button type="button" data-theme="blush" class="theme-btn rounded-full px-2 py-1 text-[10px] font-semibold transition-colors cursor-pointer">
+            Blush
+          </button>
+          <button type="button" data-theme="lavender" class="theme-btn rounded-full px-2 py-1 text-[10px] font-semibold transition-colors cursor-pointer">
+            Lavender
+          </button>
+          <button type="button" data-theme="peach" class="theme-btn rounded-full px-2 py-1 text-[10px] font-semibold transition-colors cursor-pointer">
+            Peach
+          </button>
+        </div>
+
+        <!-- Dark Mode Toggle -->
+        <button
+          type="button"
+          id="dark-toggle-btn"
+          class="w-8 h-8 rounded-full bg-pink-50/80 border border-pink-100 flex items-center justify-center text-slate-600 hover:text-rose-600 transition-colors cursor-pointer shrink-0"
+          aria-label="Toggle dark mode"
+          aria-pressed="false"
+        >
+          <span id="dark-toggle-icon" class="text-sm leading-none" aria-hidden="true">&#127769;</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- In-App Toast Notification -->
+    <div
+      id="app-toast"
+      class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-30 rounded-full bg-slate-900 text-white px-4 py-2 text-xs font-medium shadow-lg"
+      role="status"
+      aria-live="polite"
+    ></div>
+
+    <!-- Main Scrollable Screen Area -->
+    <main class="flex-1 px-4 pt-5 pb-24 space-y-5">
+
+      <!-- TAB 1: HOME -->
+      <div data-tab-panel="home" class="space-y-4">
+        <!-- Current Cycle Phase Hero Card -->
+        <section aria-label="Current Cycle Phase">
+          <div id="phase-card" class="rounded-3xl bg-gradient-to-br from-rose-500 to-pink-600 text-white p-5 shadow-md shadow-pink-200/70">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-pink-100">Today&apos;s Cycle Phase</p>
+              <span id="phase-pill" class="hidden rounded-full bg-white/20 backdrop-blur px-2.5 py-0.5 text-[11px] font-semibold text-white shrink-0"></span>
+            </div>
+            <p id="phase-title" class="text-xl font-bold leading-snug">Log a cycle to see your phase</p>
+            <p id="phase-desc" class="mt-1 text-xs text-pink-100">Your current cycle day and phase estimate will appear here.</p>
+          </div>
+        </section>
+
+        <!-- 1-Tap Period Quick Action & Ongoing Check-In Card -->
+        <section aria-label="Quick Period Action" class="bg-white rounded-3xl border border-pink-100 p-4 shadow-sm">
+          <div id="quick-action-start" class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold text-slate-900">Starting today?</p>
+              <p class="text-[11px] text-slate-500">1-tap to log start date now</p>
+            </div>
+            <button
+              type="button"
+              id="one-tap-start-btn"
+              class="rounded-2xl bg-rose-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-rose-700 transition-colors cursor-pointer shrink-0"
+            >
+              Period Started Today
+            </button>
+          </div>
+
+          <div id="quick-action-end" class="hidden space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <p class="text-xs font-bold text-rose-600" id="ongoing-status-title">Period in progress</p>
+                <p class="text-[11px] text-slate-500" id="ongoing-status-sub">Started —</p>
+              </div>
+              <button
+                type="button"
+                id="one-tap-end-btn"
+                class="rounded-2xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700 transition-colors cursor-pointer shrink-0"
+              >
+                End Period Today
+              </button>
+            </div>
+
+            <!-- Live Ongoing Check-In Controls -->
+            <div class="pt-3 border-t border-pink-100 space-y-3">
+              <div class="flex items-center justify-between">
+                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Update Ongoing Cycle</p>
+                <span class="text-[10px] text-slate-400">Auto-saves as you tap</span>
+              </div>
+
+              <!-- Flow -->
+              <div>
+                <span class="block text-[11px] font-medium text-slate-600 mb-1.5">Flow</span>
+                <div id="live-flow-options" class="grid grid-cols-3 gap-1.5">
+                  <button type="button" data-live-flow="Light" class="live-flow-btn rounded-xl border border-slate-200 py-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">Light</button>
+                  <button type="button" data-live-flow="Medium" class="live-flow-btn rounded-xl border border-slate-200 py-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">Medium</button>
+                  <button type="button" data-live-flow="Heavy" class="live-flow-btn rounded-xl border border-slate-200 py-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">Heavy</button>
+                </div>
+              </div>
+
+              <!-- Pain & Mood -->
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <span class="block text-[11px] font-medium text-slate-600 mb-1">Pain (1–5)</span>
+                  <div id="live-pain-scale" class="grid grid-cols-5 gap-1">
+                    <button type="button" data-live-pain="1" class="live-pain-btn rounded-lg border border-pink-200 py-1 text-[11px] font-semibold text-slate-600 cursor-pointer">1</button>
+                    <button type="button" data-live-pain="2" class="live-pain-btn rounded-lg border border-pink-200 py-1 text-[11px] font-semibold text-slate-600 cursor-pointer">2</button>
+                    <button type="button" data-live-pain="3" class="live-pain-btn rounded-lg border border-pink-200 py-1 text-[11px] font-semibold text-slate-600 cursor-pointer">3</button>
+                    <button type="button" data-live-pain="4" class="live-pain-btn rounded-lg border border-pink-200 py-1 text-[11px] font-semibold text-slate-600 cursor-pointer">4</button>
+                    <button type="button" data-live-pain="5" class="live-pain-btn rounded-lg border border-pink-200 py-1 text-[11px] font-semibold text-slate-600 cursor-pointer">5</button>
+                  </div>
+                </div>
+
+                <div>
+                  <span class="block text-[11px] font-medium text-slate-600 mb-1">Mood (1–5)</span>
+                  <div id="live-mood-scale" class="grid grid-cols-5 gap-1">
+                    <button type="button" data-live-mood="1" class="live-mood-btn rounded-lg border border-pink-200 py-1 text-[11px] font-semibold text-slate-600 cursor-pointer">1</button>
+                    <button type="button" data-live-mood="2" class="live-mood-btn rounded-lg border border-pink-200 py-1 text-[11px] font-semibold text-slate-600 cursor-pointer">2</button>
+                    <button type="button" data-live-mood="3" class="live-mood-btn rounded-lg border border-pink-200 py-1 text-[11px] font-semibold text-slate-600 cursor-pointer">3</button>
+                    <button type="button" data-live-mood="4" class="live-mood-btn rounded-lg border border-pink-200 py-1 text-[11px] font-semibold text-slate-600 cursor-pointer">4</button>
+                    <button type="button" data-live-mood="5" class="live-mood-btn rounded-lg border border-pink-200 py-1 text-[11px] font-semibold text-slate-600 cursor-pointer">5</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Symptoms -->
+              <div>
+                <span class="block text-[11px] font-medium text-slate-600 mb-1.5">Symptoms</span>
+                <div id="live-symptom-options" class="flex flex-wrap gap-1.5"></div>
+              </div>
+
+              <!-- Quick Note -->
+              <div class="flex items-center gap-2">
+                <input
+                  type="text"
+                  id="live-notes-input"
+                  maxlength="160"
+                  placeholder="Add a note for this cycle..."
+                  class="flex-1 rounded-xl border border-pink-200 px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-400"
+                />
+                <button
+                  type="button"
+                  id="live-save-note-btn"
+                  class="rounded-xl bg-pink-100 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-pink-200 transition-colors cursor-pointer shrink-0"
+                >
+                  Save
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Next Predicted Start Card -->
+        <section aria-label="Next Predicted Cycle" class="bg-white rounded-3xl border border-pink-100 p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Next Predicted Start</p>
+              <p id="next-date" class="mt-1.5 text-2xl font-bold text-rose-600">—</p>
+              <p id="next-countdown" class="mt-1 text-xs text-slate-500">Log a cycle to predict</p>
+            </div>
+            <button
+              type="button"
+              id="quick-log-btn"
+              class="rounded-2xl bg-pink-100 px-4 py-2.5 text-xs font-bold text-rose-700 hover:bg-pink-200 transition-colors cursor-pointer shrink-0"
+            >
+              + Custom Log
+            </button>
+          </div>
+        </section>
+
+        <!-- Averages Row -->
+        <section aria-label="Cycle Averages" class="grid grid-cols-2 gap-3.5">
+          <div class="bg-white rounded-3xl border border-pink-100 p-4 shadow-sm">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Avg. Cycle</p>
+            <p id="avg-cycle" class="mt-1.5 text-xl font-bold text-slate-900">—</p>
+            <p id="avg-cycle-note" class="mt-0.5 text-[11px] text-slate-500">Needs 2+ cycles</p>
+            <p id="regularity-badge" class="mt-2 hidden"></p>
+          </div>
+
+          <div class="bg-white rounded-3xl border border-pink-100 p-4 shadow-sm">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Avg. Period</p>
+            <p id="avg-period" class="mt-1.5 text-xl font-bold text-slate-900">—</p>
+            <p id="avg-period-note" class="mt-0.5 text-[11px] text-slate-500">Days bleeding</p>
+          </div>
+        </section>
+
+        <!-- Quick Recent Entry Preview -->
+        <section class="bg-white rounded-3xl border border-pink-100 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-semibold text-slate-900">Latest Entry</h2>
+            <button type="button" id="home-view-all-btn" class="text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer">
+              View all &rarr;
+            </button>
+          </div>
+          <div id="home-latest-entry" class="text-xs text-slate-500">
+            No cycles logged yet. Tap <span class="font-semibold text-rose-600">Period Started Today</span> above.
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 2: LOG / EDIT -->
+      <div data-tab-panel="log" class="hidden">
+        <section id="form-section" class="bg-white rounded-3xl border border-pink-100 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="form-title" class="text-base font-bold text-slate-900">Log a Cycle</h2>
+            <button
+              type="button"
+              id="cancel-edit-btn"
+              class="hidden rounded-full px-3 py-1 text-xs font-medium text-slate-500 hover:bg-pink-50 transition-colors cursor-pointer"
+            >
+              Cancel edit
+            </button>
+          </div>
+
+          <form id="cycle-form" class="space-y-4" novalidate>
+            <!-- Custom Girlie Date Pickers -->
+            <div class="grid grid-cols-1 gap-3.5">
+              <div class="relative" id="start-picker-wrap">
+                <label for="start-date-btn" class="block text-xs font-medium text-rose-800 mb-1.5">Start Date</label>
+                <input type="hidden" id="start-date" />
+                <button
+                  type="button"
+                  id="start-date-btn"
+                  class="w-full flex items-center justify-between rounded-2xl border border-pink-200 bg-pink-50/40 px-4 py-2.5 text-sm text-slate-800 hover:border-rose-300 focus:outline-none focus:ring-2 focus:ring-rose-400 transition-colors cursor-pointer"
+                  aria-haspopup="dialog"
+                  aria-expanded="false"
+                >
+                  <span id="start-date-label" class="text-rose-400">Pick start date</span>
+                  <span class="text-rose-500 text-base leading-none" aria-hidden="true">&#127800;</span>
+                </button>
+              </div>
+
+              <div class="relative" id="end-picker-wrap">
+                <label for="end-date-btn" class="block text-xs font-medium text-rose-800 mb-1.5">
+                  End Date <span class="text-slate-400 font-normal">(leave empty if ongoing)</span>
+                </label>
+                <input type="hidden" id="end-date" />
+                <button
+                  type="button"
+                  id="end-date-btn"
+                  class="w-full flex items-center justify-between rounded-2xl border border-pink-200 bg-pink-50/40 px-4 py-2.5 text-sm text-slate-800 hover:border-rose-300 focus:outline-none focus:ring-2 focus:ring-rose-400 transition-colors cursor-pointer"
+                  aria-haspopup="dialog"
+                  aria-expanded="false"
+                >
+                  <span id="end-date-label" class="text-rose-400">Ongoing (or pick end date)</span>
+                  <span class="text-rose-500 text-base leading-none" aria-hidden="true">&#127800;</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Shared Girlie Dropdown Calendar Popover -->
+            <div
+              id="date-popover"
+              class="hidden rounded-3xl border border-pink-200 bg-gradient-to-b from-pink-50 via-white to-rose-50/40 p-4 shadow-lg shadow-pink-100/70"
+              role="dialog"
+              aria-label="Choose date"
+            >
+              <div class="flex items-center justify-between mb-3">
+                <button
+                  type="button"
+                  id="pop-prev"
+                  class="w-8 h-8 rounded-full bg-white border border-pink-200 text-rose-600 hover:bg-pink-100 flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
+                  aria-label="Previous month"
+                >
+                  &larr;
+                </button>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-sm" aria-hidden="true">&#10024;</span>
+                  <span id="pop-month-label" class="text-sm font-bold text-rose-900"></span>
+                </div>
+                <button
+                  type="button"
+                  id="pop-next"
+                  class="w-8 h-8 rounded-full bg-white border border-pink-200 text-rose-600 hover:bg-pink-100 flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
+                  aria-label="Next month"
+                >
+                  &rarr;
+                </button>
+              </div>
+
+              <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wider text-rose-400 mb-1.5">
+                <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+              </div>
+              <div id="pop-grid" class="grid grid-cols-7 gap-1 text-center"></div>
+
+              <div class="mt-3 pt-2.5 border-t border-pink-100 flex items-center justify-between text-xs">
+                <button
+                  type="button"
+                  id="pop-clear"
+                  class="rounded-full px-3 py-1 font-medium text-rose-500 hover:bg-pink-100 transition-colors cursor-pointer"
+                >
+                  Clear
+                </button>
+                <button
+                  type="button"
+                  id="pop-today"
+                  class="rounded-full bg-pink-100 px-3 py-1 font-semibold text-rose-700 hover:bg-pink-200 transition-colors cursor-pointer"
+                >
+                  Today
+                </button>
+              </div>
+            </div>
+
+            <!-- Flow Intensity Selector -->
+            <div>
+              <span class="block text-xs font-medium text-slate-700 mb-2">Flow Intensity</span>
+              <div id="flow-options" class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Flow Intensity">
+                <button type="button" data-flow="Light" class="flow-btn rounded-2xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-rose-50 transition-colors cursor-pointer">
+                  Light
+                </button>
+                <button type="button" data-flow="Medium" class="flow-btn rounded-2xl border border-rose-500 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition-colors cursor-pointer">
+                  Medium
+                </button>
+                <button type="button" data-flow="Heavy" class="flow-btn rounded-2xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-rose-50 transition-colors cursor-pointer">
+                  Heavy
+                </button>
+              </div>
+            </div>
+
+            <!-- Pain & Mood Scales (1-5) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-xs font-medium text-slate-700">Pain Level <span class="text-slate-400 font-normal">(1–5)</span></span>
+                  <span id="pain-label" class="text-[11px] font-medium text-rose-500">Optional</span>
+                </div>
+                <div id="pain-scale" class="grid grid-cols-5 gap-1.5" role="group" aria-label="Pain level 1 to 5">
+                  <button type="button" data-pain="1" class="pain-btn rounded-xl border border-pink-200 py-1.5 text-xs font-semibold text-slate-600 cursor-pointer">1</button>
+                  <button type="button" data-pain="2" class="pain-btn rounded-xl border border-pink-200 py-1.5 text-xs font-semibold text-slate-600 cursor-pointer">2</button>
+                  <button type="button" data-pain="3" class="pain-btn rounded-xl border border-pink-200 py-1.5 text-xs font-semibold text-slate-600 cursor-pointer">3</button>
+                  <button type="button" data-pain="4" class="pain-btn rounded-xl border border-pink-200 py-1.5 text-xs font-semibold text-slate-600 cursor-pointer">4</button>
+                  <button type="button" data-pain="5" class="pain-btn rounded-xl border border-pink-200 py-1.5 text-xs font-semibold text-slate-600 cursor-pointer">5</button>
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-xs font-medium text-slate-700">Mood <span class="text-slate-400 font-normal">(1–5)</span></span>
+                  <span id="mood-label" class="text-[11px] font-medium text-rose-500">Optional</span>
+                </div>
+                <div id="mood-scale" class="grid grid-cols-5 gap-1.5" role="group" aria-label="Mood level 1 to 5">
+                  <button type="button" data-mood="1" class="mood-btn rounded-xl border border-pink-200 py-1.5 text-xs font-semibold text-slate-600 cursor-pointer">1</button>
+                  <button type="button" data-mood="2" class="mood-btn rounded-xl border border-pink-200 py-1.5 text-xs font-semibold text-slate-600 cursor-pointer">2</button>
+                  <button type="button" data-mood="3" class="mood-btn rounded-xl border border-pink-200 py-1.5 text-xs font-semibold text-slate-600 cursor-pointer">3</button>
+                  <button type="button" data-mood="4" class="mood-btn rounded-xl border border-pink-200 py-1.5 text-xs font-semibold text-slate-600 cursor-pointer">4</button>
+                  <button type="button" data-mood="5" class="mood-btn rounded-xl border border-pink-200 py-1.5 text-xs font-semibold text-slate-600 cursor-pointer">5</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Symptom Tags + Custom Tag Adder -->
+            <div>
+              <span class="block text-xs font-medium text-slate-700 mb-2">Symptoms <span class="text-slate-400 font-normal">(optional)</span></span>
+              <div id="symptom-options" class="flex flex-wrap gap-1.5 mb-2.5"></div>
+              <div class="flex items-center gap-2">
+                <input
+                  type="text"
+                  id="custom-symptom-input"
+                  maxlength="28"
+                  placeholder="Add custom symptom..."
+                  class="flex-1 rounded-xl border border-pink-200 px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-400"
+                />
+                <button
+                  type="button"
+                  id="add-symptom-btn"
+                  class="rounded-xl bg-pink-100 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-pink-200 transition-colors cursor-pointer"
+                >
+                  + Add
+                </button>
+              </div>
+            </div>
+
+            <!-- Optional Notes -->
+            <div>
+              <label for="cycle-notes" class="block text-xs font-medium text-slate-700 mb-1.5">
+                Notes <span class="text-slate-400 font-normal">(optional)</span>
+              </label>
+              <input
+                type="text"
+                id="cycle-notes"
+                maxlength="160"
+                placeholder="e.g., Travel week, extra tired on day 2..."
+                class="w-full rounded-2xl border border-pink-200 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:border-rose-400"
+              />
+            </div>
+
+            <button
+              type="submit"
+              id="submit-btn"
+              class="w-full rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:from-rose-600 hover:to-pink-700 transition-all cursor-pointer"
+            >
+              Add Cycle
+            </button>
+          </form>
+          <p id="form-error" class="mt-3 text-xs font-medium text-rose-600 hidden" role="alert"></p>
+        </section>
+      </div>
+
+      <!-- TAB 3: CALENDAR -->
+      <div data-tab-panel="calendar" class="hidden">
+        <section class="bg-white rounded-3xl border border-pink-100 p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-bold text-slate-900">Cycle Calendar</h2>
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                id="cal-prev"
+                class="rounded-full border border-pink-200 w-8 h-8 flex items-center justify-center text-xs font-bold text-rose-600 hover:bg-pink-50 transition-colors cursor-pointer"
+                aria-label="Previous month"
+              >
+                &larr;
+              </button>
+              <span id="cal-month-label" class="text-sm font-semibold text-slate-800 min-w-[115px] text-center"></span>
+              <button
+                type="button"
+                id="cal-next"
+                class="rounded-full border border-pink-200 w-8 h-8 flex items-center justify-center text-xs font-bold text-rose-600 hover:bg-pink-50 transition-colors cursor-pointer"
+                aria-label="Next month"
+              >
+                &rarr;
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div id="cal-grid" class="grid grid-cols-7 gap-1 text-center"></div>
+
+          <div class="mt-4 pt-3 border-t border-slate-100 space-y-2">
+            <div class="grid grid-cols-2 gap-2 text-xs text-slate-500">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full bg-rose-600 inline-block shrink-0"></span>
+                Logged period
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full border border-dashed border-rose-400 bg-rose-50 inline-block shrink-0"></span>
+                Predicted period
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full border border-teal-300 bg-teal-50 inline-block shrink-0"></span>
+                Fertile window
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full ring-2 ring-slate-400 inline-block shrink-0"></span>
+                Today
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-400">
+              Predictions and fertile windows are estimates based on your logged averages for personal tracking only.
+            </p>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 4: INSIGHTS & HISTORY -->
+      <div data-tab-panel="insights" class="hidden space-y-5">
+        <!-- Cycle Trends Chart -->
+        <section class="bg-white rounded-3xl border border-pink-100 p-5 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-base font-bold text-slate-900">Cycle &amp; Period Trends</h2>
+            <span id="top-symptom-badge" class="text-xs font-medium text-rose-600"></span>
+          </div>
+
+          <div id="chart-empty" class="py-8 text-center">
+            <p class="text-sm text-slate-500">Your trend chart will appear here.</p>
+            <p class="mt-1 text-xs text-slate-400">Log at least one cycle to visualize period and cycle lengths.</p>
+          </div>
+
+          <div id="chart-wrapper" class="relative h-56 hidden">
+            <canvas id="trends-chart"></canvas>
+          </div>
+        </section>
+
+        <!-- Flow, Pain, Mood & Symptom Insights -->
+        <section class="bg-white rounded-3xl border border-pink-100 p-5 shadow-sm">
+          <h2 class="text-base font-bold text-slate-900 mb-3">Flow, Pain &amp; Mood Insights</h2>
+          <div id="insights-empty" class="py-6 text-center">
+            <p class="text-sm text-slate-500">No pattern insights yet.</p>
+            <p class="mt-1 text-xs text-slate-400">Log cycles with flow, pain, mood, and symptoms to see patterns.</p>
+          </div>
+          <div id="insights-content" class="hidden space-y-4">
+            <div id="scale-averages" class="grid grid-cols-2 gap-2.5 hidden"></div>
+            <div id="flow-breakdown" class="grid grid-cols-3 gap-2.5"></div>
+            <div id="flow-symptom-list" class="space-y-2 pt-2 border-t border-pink-50"></div>
+          </div>
+        </section>
+
+        <!-- Cycle History, Search & Backup -->
+        <section class="bg-white rounded-3xl border border-pink-100 p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-base font-bold text-slate-900">Cycle History</h2>
+            <span id="cycle-count" class="text-xs font-medium text-slate-500">0 logged</span>
+          </div>
+
+          <!-- Search & Flow Filter Controls -->
+          <div class="space-y-2.5 mb-4">
+            <input
+              type="search"
+              id="history-search"
+              placeholder="Search notes, symptoms, or dates..."
+              class="w-full rounded-2xl border border-pink-200 bg-pink-50/30 px-3.5 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-rose-400"
+              aria-label="Search cycle history and notes"
+            />
+            <div id="history-flow-filter" class="flex items-center gap-1.5 flex-wrap" role="group" aria-label="Filter by flow">
+              <button type="button" data-filter-flow="All" class="filter-flow-btn rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer">All</button>
+              <button type="button" data-filter-flow="Light" class="filter-flow-btn rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer">Light</button>
+              <button type="button" data-filter-flow="Medium" class="filter-flow-btn rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer">Medium</button>
+              <button type="button" data-filter-flow="Heavy" class="filter-flow-btn rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer">Heavy</button>
+            </div>
+          </div>
+
+          <div id="empty-state" class="py-6 text-center">
+            <p class="text-sm text-slate-500">No cycles logged yet.</p>
+            <p class="mt-1 text-xs text-slate-400">Switch to the Log tab or tap Period Started Today on Home.</p>
+          </div>
+
+          <div id="no-matches-state" class="py-6 text-center hidden">
+            <p class="text-sm text-slate-500">No cycles match your search or filter.</p>
+            <button
+              type="button"
+              id="clear-history-filters"
+              class="mt-2 rounded-full bg-pink-100 px-3.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-pink-200 transition-colors cursor-pointer"
+            >
+              Clear filters
+            </button>
+          </div>
+
+          <ul id="cycle-list" class="divide-y divide-slate-100 hidden"></ul>
+
+          <!-- Backup Controls -->
+          <div class="mt-4 pt-4 border-t border-pink-50">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Backup &amp; Export</p>
+            <div class="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                id="export-csv-btn"
+                class="rounded-xl border border-pink-200 py-2 text-xs font-medium text-rose-700 hover:bg-pink-50 transition-colors cursor-pointer"
+              >
+                Export CSV
+              </button>
+              <button
+                type="button"
+                id="export-btn"
+                class="rounded-xl border border-slate-200 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                Export JSON
+              </button>
+              <button
+                type="button"
+                id="import-btn"
+                class="rounded-xl border border-slate-200 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                Import JSON
+              </button>
+              <input type="file" id="import-file" accept=".json,application/json" class="hidden" />
+            </div>
+            <p id="backup-status" class="mt-2.5 text-xs font-medium hidden"></p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Fixed Bottom Mobile Navigation Bar -->
+    <nav
+      id="bottom-nav"
+      aria-label="App Navigation"
+      class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-20 bg-white/95 backdrop-blur-md border-t border-pink-100 px-2 py-1.5 grid grid-cols-4 gap-1 shadow-[0_-4px_20px_-6px_rgba(244,63,94,0.12)]"
+    >
+      <button type="button" data-tab="home" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition-colors cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0h4" />
+        </svg>
+        <span class="text-[11px] font-semibold">Home</span>
+      </button>
+
+      <button type="button" data-tab="log" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition-colors cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span class="text-[11px] font-semibold">Log</span>
+      </button>
+
+      <button type="button" data-tab="calendar" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition-colors cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <span class="text-[11px] font-semibold">Calendar</span>
+      </button>
+
+      <button type="button" data-tab="insights" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition-colors cursor-pointer">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        <span class="text-[11px] font-semibold">Insights</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'cyclelog_v1_entries';
+    const SYMPTOMS_STORAGE_KEY = 'cyclelog_v1_custom_symptoms';
+    const THEME_STORAGE_KEY = 'cyclelog_v1_theme';
+    const DARK_STORAGE_KEY = 'cyclelog_v1_dark_mode';
+    const DEFAULT_SYMPTOMS = ['Cramps', 'Fatigue', 'Headache', 'Backache', 'Mood Swings', 'Bloating', 'Cravings'];
+    const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+    const PAIN_LABELS = { 1: '1 (None)', 2: '2 (Mild)', 3: '3 (Moderate)', 4: '4 (Strong)', 5: '5 (Severe)' };
+    const MOOD_LABELS = { 1: '1 (Low)', 2: '2 (Meh)', 3: '3 (Okay)', 4: '4 (Good)', 5: '5 (Great)' };
+
+    const THEMES = {
+      blush: {
+        body: 'bg-gradient-to-b from-pink-50 via-rose-50/50 to-white text-slate-800 min-h-screen antialiased transition-colors duration-300',
+        logo: 'w-8 h-8 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center text-sm shadow-sm shrink-0',
+        badge: 'text-[10px] font-semibold uppercase tracking-wider text-rose-600 leading-tight',
+        hero: 'rounded-3xl bg-gradient-to-br from-rose-500 to-pink-600 text-white p-5 shadow-md shadow-pink-200/70',
+        submit: 'w-full rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:from-rose-600 hover:to-pink-700 transition-all cursor-pointer',
+        activeTab: 'bg-rose-600 text-white',
+        navActive: 'text-rose-600 bg-rose-50'
+      },
+      lavender: {
+        body: 'bg-gradient-to-b from-purple-50 via-fuchsia-50/40 to-white text-slate-800 min-h-screen antialiased transition-colors duration-300',
+        logo: 'w-8 h-8 rounded-2xl bg-gradient-to-br from-purple-500 to-fuchsia-600 text-white flex items-center justify-center text-sm shadow-sm shrink-0',
+        badge: 'text-[10px] font-semibold uppercase tracking-wider text-purple-600 leading-tight',
+        hero: 'rounded-3xl bg-gradient-to-br from-purple-500 to-fuchsia-600 text-white p-5 shadow-md shadow-purple-200/70',
+        submit: 'w-full rounded-2xl bg-gradient-to-r from-purple-500 to-fuchsia-600 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:from-purple-600 hover:to-fuchsia-700 transition-all cursor-pointer',
+        activeTab: 'bg-purple-600 text-white',
+        navActive: 'text-purple-600 bg-purple-50'
+      },
+      peach: {
+        body: 'bg-gradient-to-b from-orange-50 via-rose-50/40 to-white text-slate-800 min-h-screen antialiased transition-colors duration-300',
+        logo: 'w-8 h-8 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-500 text-white flex items-center justify-center text-sm shadow-sm shrink-0',
+        badge: 'text-[10px] font-semibold uppercase tracking-wider text-orange-600 leading-tight',
+        hero: 'rounded-3xl bg-gradient-to-br from-orange-500 to-rose-500 text-white p-5 shadow-md shadow-orange-200/70',
+        submit: 'w-full rounded-2xl bg-gradient-to-r from-orange-500 to-rose-500 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:from-orange-600 hover:to-rose-600 transition-all cursor-pointer',
+        activeTab: 'bg-orange-500 text-white',
+        navActive: 'text-orange-600 bg-orange-50'
+      }
+    };
+
+    // 1. State management
+    let cycles = loadCycles();
+    let availableSymptoms = loadAvailableSymptoms();
+    let currentTheme = loadTheme();
+    let isDarkMode = loadDarkMode();
+    let activeTab = 'home';
+    let selectedFlow = 'Medium';
+    let selectedPain = null;
+    let selectedMood = null;
+    let selectedSymptoms = new Set();
+    let editingId = null;
+    let trendsChart = null;
+    let toastTimer = null;
+
+    let historySearchQuery = '';
+    let historyFlowFilter = 'All';
+
+    const nowDate = new Date();
+    let calYear = nowDate.getFullYear();
+    let calMonth = nowDate.getMonth();
+
+    let activePickerTarget = null;
+    let popYear = nowDate.getFullYear();
+    let popMonth = nowDate.getMonth();
+
+    function loadCycles() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveCycles() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cycles));
+      } catch {
+        // Storage unavailable; in-memory state still works.
+      }
+    }
+
+    function loadAvailableSymptoms() {
+      try {
+        const raw = localStorage.getItem(SYMPTOMS_STORAGE_KEY);
+        if (!raw) return [...DEFAULT_SYMPTOMS];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [...DEFAULT_SYMPTOMS];
+        const merged = [...DEFAULT_SYMPTOMS];
+        parsed.forEach(s => {
+          if (typeof s === 'string' && s.trim() && !merged.includes(s.trim())) {
+            merged.push(s.trim());
+          }
+        });
+        return merged;
+      } catch {
+        return [...DEFAULT_SYMPTOMS];
+      }
+    }
+
+    function saveCustomSymptoms() {
+      try {
+        const customOnly = availableSymptoms.filter(s => !DEFAULT_SYMPTOMS.includes(s));
+        localStorage.setItem(SYMPTOMS_STORAGE_KEY, JSON.stringify(customOnly));
+      } catch {
+        // Storage unavailable; in-memory state still works.
+      }
+    }
+
+    function loadTheme() {
+      try {
+        const t = localStorage.getItem(THEME_STORAGE_KEY);
+        return t && THEMES[t] ? t : 'blush';
+      } catch {
+        return 'blush';
+      }
+    }
+
+    function saveTheme(themeKey) {
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, themeKey);
+      } catch {
+        // Storage unavailable; in-memory state still works.
+      }
+    }
+
+    function loadDarkMode() {
+      try {
+        return localStorage.getItem(DARK_STORAGE_KEY) === 'true';
+      } catch {
+        return false;
+      }
+    }
+
+    function saveDarkMode(val) {
+      try {
+        localStorage.setItem(DARK_STORAGE_KEY, String(val));
+      } catch {
+        // Storage unavailable; in-memory state still works.
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // 2. Date helpers (UTC-normalized)
+    function parseDateUTC(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return Date.UTC(y, m - 1, d);
+    }
+
+    function daysBetween(startStr, endStr) {
+      return Math.round((parseDateUTC(endStr) - parseDateUTC(startStr)) / MS_PER_DAY);
+    }
+
+    function addDays(dateStr, days) {
+      const ms = parseDateUTC(dateStr) + days * MS_PER_DAY;
+      const d = new Date(ms);
+      const yyyy = d.getUTCFullYear();
+      const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(d.getUTCDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function toDateStr(year, monthZeroIndexed, day) {
+      const mm = String(monthZeroIndexed + 1).padStart(2, '0');
+      const dd = String(day).padStart(2, '0');
+      return `${year}-${mm}-${dd}`;
+    }
+
+    function formatDisplayDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const date = new Date(Date.UTC(y, m - 1, d));
+      return date.toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        timeZone: 'UTC'
+      });
+    }
+
+    function formatShortDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const date = new Date(Date.UTC(y, m - 1, d));
+      return date.toLocaleDateString(undefined, {
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'UTC'
+      });
+    }
+
+    function getTodayStr() {
+      const now = new Date();
+      return toDateStr(now.getFullYear(), now.getMonth(), now.getDate());
+    }
+
+    function getEffectiveEndDate(entry) {
+      if (entry.endDate) return entry.endDate;
+      const today = getTodayStr();
+      return today >= entry.startDate ? today : entry.startDate;
+    }
+
+    function getOngoingCycle(entries) {
+      const ongoing = entries.filter(c => !c.endDate);
+      if (ongoing.length === 0) return null;
+      return ongoing.sort((a, b) => b.startDate.localeCompare(a.startDate))[0];
+    }
+
+    // 3. Analysis, Phase, Regularity & Prediction logic
+    function getCurrentPhase(latest, avgCycle, avgPeriod) {
+      const todayStr = getTodayStr();
+      const cycleDay = daysBetween(latest.startDate, todayStr) + 1;
+      if (cycleDay < 1) {
+        return {
+          title: 'Upcoming logged cycle',
+          desc: `Your latest logged cycle starts on ${formatDisplayDate(latest.startDate)}.`,
+          pill: 'Scheduled'
+        };
+      }
+
+      const cycleLen = avgCycle || 28;
+      const periodLen = avgPeriod || (daysBetween(latest.startDate, getEffectiveEndDate(latest)) + 1);
+      const ovulationDayNum = Math.max(cycleLen - 14, periodLen + 2);
+
+      if (!latest.endDate && todayStr >= latest.startDate) {
+        return {
+          title: `Day ${cycleDay} • Menstrual Phase`,
+          desc: 'Period in progress. Log your flow, pain, mood, and symptoms below.',
+          pill: 'Ongoing'
+        };
+      }
+
+      if (latest.endDate && todayStr >= latest.startDate && todayStr <= latest.endDate) {
+        return {
+          title: `Day ${cycleDay} • Menstrual Phase`,
+          desc: 'Rest, stay hydrated, and track your flow and comfort levels.',
+          pill: 'Menstrual'
+        };
+      }
+
+      if (cycleDay <= periodLen) {
+        return {
+          title: `Day ${cycleDay} • Menstrual Phase`,
+          desc: 'Early cycle days; energy is often lower as your body resets.',
+          pill: 'Menstrual'
+        };
+      }
+
+      if (cycleDay < ovulationDayNum - 1) {
+        return {
+          title: `Day ${cycleDay} • Follicular Phase`,
+          desc: 'Energy and focus often rise as your body prepares for ovulation.',
+          pill: 'Follicular'
+        };
+      }
+
+      if (cycleDay <= ovulationDayNum + 1) {
+        return {
+          title: `Day ${cycleDay} • Ovulation Window`,
+          desc: 'Estimated peak fertile window around mid-cycle.',
+          pill: 'Ovulation'
+        };
+      }
+
+      if (cycleDay <= cycleLen) {
+        return {
+          title: `Day ${cycleDay} • Luteal Phase`,
+          desc: 'Post-ovulation phase; watch for pre-period symptoms or mood shifts.',
+          pill: 'Luteal'
+        };
+      }
+
+      return {
+        title: `Day ${cycleDay} • Late / New Cycle`,
+        desc: `You are ${cycleDay - cycleLen} day${cycleDay - cycleLen === 1 ? '' : 's'} past your ${cycleLen}-day average.`,
+        pill: 'Check-in'
+      };
+    }
+
+    function analyzeCycles(entries) {
+      if (entries.length === 0) {
+        return {
+          avgPeriod: null,
+          avgCycle: null,
+          regularity: null,
+          phase: null,
+          predictedStart: null,
+          predictedEnd: null,
+          fertileStart: null,
+          fertileEnd: null,
+          ovulationDay: null,
+          usedDefaultCycle: false,
+          topSymptom: null,
+          flowStats: null,
+          avgPain: null,
+          avgMood: null
+        };
+      }
+
+      const sorted = [...entries].sort((a, b) => a.startDate.localeCompare(b.startDate));
+      const completed = sorted.filter(c => Boolean(c.endDate));
+
+      let avgPeriod = null;
+      if (completed.length > 0) {
+        const periodLengths = completed.map(c => daysBetween(c.startDate, c.endDate) + 1);
+        avgPeriod = Math.round(
+          periodLengths.reduce((sum, len) => sum + len, 0) / periodLengths.length
+        );
+      }
+
+      let avgCycle = null;
+      let regularity = null;
+      if (sorted.length >= 2) {
+        const cycleGaps = [];
+        for (let i = 1; i < sorted.length; i++) {
+          const gap = daysBetween(sorted[i - 1].startDate, sorted[i].startDate);
+          if (gap > 0) cycleGaps.push(gap);
+        }
+        if (cycleGaps.length > 0) {
+          avgCycle = Math.round(
+            cycleGaps.reduce((sum, g) => sum + g, 0) / cycleGaps.length
+          );
+          if (cycleGaps.length >= 2) {
+            const minGap = Math.min(...cycleGaps);
+            const maxGap = Math.max(...cycleGaps);
+            const spread = maxGap - minGap;
+            if (spread <= 3) {
+              regularity = { label: `Regular (${minGap}–${maxGap}d)`, tone: 'emerald' };
+            } else if (spread <= 7) {
+              regularity = { label: `Steady (${minGap}–${maxGap}d)`, tone: 'amber' };
+            } else {
+              regularity = { label: `Variable (${minGap}–${maxGap}d)`, tone: 'rose' };
+            }
+          }
+        }
+      }
+
+      const latest = sorted[sorted.length - 1];
+      const cycleDaysForPrediction = avgCycle !== null ? avgCycle : 28;
+      const predictedStart = addDays(latest.startDate, cycleDaysForPrediction);
+      const estPeriodLen = avgPeriod !== null ? avgPeriod : 5;
+      const predictedEnd = addDays(predictedStart, Math.max(estPeriodLen - 1, 0));
+
+      const ovulationDay = addDays(predictedStart, -14);
+      const fertileStart = addDays(ovulationDay, -5);
+      const fertileEnd = ovulationDay;
+
+      const phase = getCurrentPhase(latest, avgCycle, avgPeriod);
+
+      const symptomCounts = {};
+      const flowCounts = { Light: 0, Medium: 0, Heavy: 0 };
+      const symptomsByFlow = { Light: {}, Medium: {}, Heavy: {} };
+      const painValues = [];
+      const moodValues = [];
+
+      sorted.forEach(c => {
+        const flow = flowCounts[c.flow] !== undefined ? c.flow : 'Medium';
+        flowCounts[flow] += 1;
+        if (typeof c.pain === 'number' && c.pain >= 1 && c.pain <= 5) painValues.push(c.pain);
+        if (typeof c.mood === 'number' && c.mood >= 1 && c.mood <= 5) moodValues.push(c.mood);
+        if (Array.isArray(c.symptoms)) {
+          c.symptoms.forEach(s => {
+            symptomCounts[s] = (symptomCounts[s] || 0) + 1;
+            symptomsByFlow[flow][s] = (symptomsByFlow[flow][s] || 0) + 1;
+          });
+        }
+      });
+
+      const avgPain = painValues.length > 0
+        ? (painValues.reduce((a, b) => a + b, 0) / painValues.length).toFixed(1)
+        : null;
+      const avgMood = moodValues.length > 0
+        ? (moodValues.reduce((a, b) => a + b, 0) / moodValues.length).toFixed(1)
+        : null;
+
+      let topSymptom = null;
+      let topCount = 0;
+      for (const [sym, count] of Object.entries(symptomCounts)) {
+        if (count > topCount) {
+          topSymptom = sym;
+          topCount = count;
+        }
+      }
+
+      return {
+        avgPeriod,
+        avgCycle,
+        regularity,
+        phase,
+        predictedStart,
+        predictedEnd,
+        fertileStart,
+        fertileEnd,
+        ovulationDay,
+        usedDefaultCycle: avgCycle === null,
+        topSymptom,
+        flowStats: { flowCounts, symptomsByFlow },
+        avgPain,
+        avgMood
+      };
+    }
+
+    // 4. DOM References & Rendering
+    const appBody = document.getElementById('app-body');
+    const appLogo = document.getElementById('app-logo');
+    const versionBadge = document.getElementById('version-badge');
+    const themeBtns = document.querySelectorAll('.theme-btn');
+    const darkToggleBtn = document.getElementById('dark-toggle-btn');
+    const darkToggleIcon = document.getElementById('dark-toggle-icon');
+    const appToast = document.getElementById('app-toast');
+
+    const tabPanels = document.querySelectorAll('[data-tab-panel]');
+    const navTabBtns = document.querySelectorAll('.nav-tab-btn');
+    const quickLogBtn = document.getElementById('quick-log-btn');
+    const homeViewAllBtn = document.getElementById('home-view-all-btn');
+    const homeLatestEntryEl = document.getElementById('home-latest-entry');
+
+    const quickActionStart = document.getElementById('quick-action-start');
+    const quickActionEnd = document.getElementById('quick-action-end');
+    const oneTapStartBtn = document.getElementById('one-tap-start-btn');
+    const oneTapEndBtn = document.getElementById('one-tap-end-btn');
+    const ongoingStatusTitle = document.getElementById('ongoing-status-title');
+    const ongoingStatusSub = document.getElementById('ongoing-status-sub');
+
+    const liveFlowOptionsEl = document.getElementById('live-flow-options');
+    const livePainScaleEl = document.getElementById('live-pain-scale');
+    const liveMoodScaleEl = document.getElementById('live-mood-scale');
+    const liveSymptomOptionsEl = document.getElementById('live-symptom-options');
+    const liveNotesInput = document.getElementById('live-notes-input');
+    const liveSaveNoteBtn = document.getElementById('live-save-note-btn');
+
+    const phaseCardEl = document.getElementById('phase-card');
+    const phaseTitleEl = document.getElementById('phase-title');
+    const phaseDescEl = document.getElementById('phase-desc');
+    const phasePillEl = document.getElementById('phase-pill');
+
+    const formTitle = document.getElementById('form-title');
+    const cancelEditBtn = document.getElementById('cancel-edit-btn');
+    const form = document.getElementById('cycle-form');
+    const startInput = document.getElementById('start-date');
+    const endInput = document.getElementById('end-date');
+    const startDateBtn = document.getElementById('start-date-btn');
+    const endDateBtn = document.getElementById('end-date-btn');
+    const startDateLabel = document.getElementById('start-date-label');
+    const endDateLabel = document.getElementById('end-date-label');
+
+    const datePopover = document.getElementById('date-popover');
+    const popPrevBtn = document.getElementById('pop-prev');
+    const popNextBtn = document.getElementById('pop-next');
+    const popMonthLabel = document.getElementById('pop-month-label');
+    const popGrid = document.getElementById('pop-grid');
+    const popClearBtn = document.getElementById('pop-clear');
+    const popTodayBtn = document.getElementById('pop-today');
+
+    const painScaleEl = document.getElementById('pain-scale');
+    const moodScaleEl = document.getElementById('mood-scale');
+    const painLabelEl = document.getElementById('pain-label');
+    const moodLabelEl = document.getElementById('mood-label');
+
+    const notesInput = document.getElementById('cycle-notes');
+    const customSymptomInput = document.getElementById('custom-symptom-input');
+    const addSymptomBtn = document.getElementById('add-symptom-btn');
+    const submitBtn = document.getElementById('submit-btn');
+    const formError = document.getElementById('form-error');
+    const flowOptionsEl = document.getElementById('flow-options');
+    const symptomOptionsEl = document.getElementById('symptom-options');
+
+    const nextDateEl = document.getElementById('next-date');
+    const nextCountdownEl = document.getElementById('next-countdown');
+    const avgCycleEl = document.getElementById('avg-cycle');
+    const avgCycleNoteEl = document.getElementById('avg-cycle-note');
+    const regularityBadgeEl = document.getElementById('regularity-badge');
+    const avgPeriodEl = document.getElementById('avg-period');
+    const avgPeriodNoteEl = document.getElementById('avg-period-note');
+
+    const calPrevBtn = document.getElementById('cal-prev');
+    const calNextBtn = document.getElementById('cal-next');
+    const calMonthLabel = document.getElementById('cal-month-label');
+    const calGrid = document.getElementById('cal-grid');
+
+    const topSymptomBadgeEl = document.getElementById('top-symptom-badge');
+    const chartEmptyEl = document.getElementById('chart-empty');
+    const chartWrapperEl = document.getElementById('chart-wrapper');
+    const chartCanvas = document.getElementById('trends-chart');
+
+    const insightsEmptyEl = document.getElementById('insights-empty');
+    const insightsContentEl = document.getElementById('insights-content');
+    const scaleAveragesEl = document.getElementById('scale-averages');
+    const flowBreakdownEl = document.getElementById('flow-breakdown');
+    const flowSymptomListEl = document.getElementById('flow-symptom-list');
+
+    const cycleCountEl = document.getElementById('cycle-count');
+    const historySearchInput = document.getElementById('history-search');
+    const historyFlowFilterEl = document.getElementById('history-flow-filter');
+    const noMatchesStateEl = document.getElementById('no-matches-state');
+    const clearHistoryFiltersBtn = document.getElementById('clear-history-filters');
+    const exportCsvBtn = document.getElementById('export-csv-btn');
+    const exportBtn = document.getElementById('export-btn');
+    const importBtn = document.getElementById('import-btn');
+    const importFileInput = document.getElementById('import-file');
+    const backupStatusEl = document.getElementById('backup-status');
+    const emptyStateEl = document.getElementById('empty-state');
+    const cycleListEl = document.getElementById('cycle-list');
+
+    function showToast(msg) {
+      appToast.textContent = msg;
+      appToast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        appToast.classList.add('hidden');
+      }, 2200);
+    }
+
+    function applyDarkMode(dark) {
+      isDarkMode = dark;
+      document.documentElement.classList.toggle('dark', dark);
+      darkToggleBtn.setAttribute('aria-pressed', String(dark));
+      darkToggleIcon.innerHTML = dark ? '&#9728;&#65039;' : '&#127769;';
+      applyTheme(currentTheme);
+      if (activeTab === 'insights') {
+        const sortedAsc = [...cycles].sort((a, b) => a.startDate.localeCompare(b.startDate));
+        renderChart(sortedAsc);
+      }
+    }
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      const t = THEMES[currentTheme] || THEMES.blush;
+      tabPanels.forEach(panel => {
+        const isMatch = panel.getAttribute('data-tab-panel') === tabName;
+        panel.classList.toggle('hidden', !isMatch);
+      });
+      navTabBtns.forEach(btn => {
+        const isMatch = btn.getAttribute('data-tab') === tabName;
+        if (isMatch) {
+          btn.className = isDarkMode
+            ? 'nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-rose-400 bg-rose-500/15 transition-colors cursor-pointer'
+            : `nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition-colors cursor-pointer ${t.navActive}`;
+        } else {
+          btn.className = 'nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 hover:text-slate-600 transition-colors cursor-pointer';
+        }
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (tabName === 'insights') {
+        const sortedAsc = [...cycles].sort((a, b) => a.startDate.localeCompare(b.startDate));
+        renderChart(sortedAsc);
+      }
+    }
+
+    function applyTheme(themeKey) {
+      const t = THEMES[themeKey] || THEMES.blush;
+      currentTheme = themeKey;
+      appBody.className = t.body;
+      appLogo.className = t.logo;
+      versionBadge.className = t.badge;
+      phaseCardEl.className = t.hero;
+      submitBtn.className = t.submit;
+      themeBtns.forEach(btn => {
+        const isCurrent = btn.getAttribute('data-theme') === themeKey;
+        btn.className = isCurrent
+          ? `theme-btn rounded-full px-2 py-1 text-[10px] font-semibold transition-colors cursor-pointer ${t.activeTab}`
+          : 'theme-btn rounded-full px-2 py-1 text-[10px] font-semibold text-slate-500 hover:text-slate-900 transition-colors cursor-pointer';
+      });
+      navTabBtns.forEach(btn => {
+        const isMatch = btn.getAttribute('data-tab') === activeTab;
+        if (isMatch) {
+          btn.className = isDarkMode
+            ? 'nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-rose-400 bg-rose-500/15 transition-colors cursor-pointer'
+            : `nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition-colors cursor-pointer ${t.navActive}`;
+        } else {
+          btn.className = 'nav-tab-btn flex flex-col items-center justify-center py-1.5 rounded-2xl text-slate-400 hover:text-slate-600 transition-colors cursor-pointer';
+        }
+      });
+    }
+
+    function showError(msg) {
+      formError.textContent = msg;
+      formError.classList.remove('hidden');
+    }
+
+    function clearError() {
+      formError.textContent = '';
+      formError.classList.add('hidden');
+    }
+
+    function showBackupStatus(msg, isError = false) {
+      backupStatusEl.textContent = msg;
+      backupStatusEl.className = isError
+        ? 'mt-2.5 text-xs font-medium text-rose-600'
+        : 'mt-2.5 text-xs font-medium text-emerald-600';
+    }
+
+    function syncDateButtonLabels() {
+      if (startInput.value) {
+        startDateLabel.textContent = formatDisplayDate(startInput.value);
+        startDateLabel.className = 'font-medium text-slate-900';
+      } else {
+        startDateLabel.textContent = 'Pick start date';
+        startDateLabel.className = 'text-rose-400';
+      }
+
+      if (endInput.value) {
+        endDateLabel.textContent = formatDisplayDate(endInput.value);
+        endDateLabel.className = 'font-medium text-slate-900';
+      } else {
+        endDateLabel.textContent = 'Ongoing (or pick end date)';
+        endDateLabel.className = 'text-rose-400';
+      }
+    }
+
+    function openDatePopover(target) {
+      if (activePickerTarget === target && !datePopover.classList.contains('hidden')) {
+        closeDatePopover();
+        return;
+      }
+      activePickerTarget = target;
+      const existingVal = target === 'start' ? startInput.value : endInput.value;
+      if (existingVal) {
+        const [y, m] = existingVal.split('-').map(Number);
+        popYear = y;
+        popMonth = m - 1;
+      } else if (target === 'end' && startInput.value) {
+        const [y, m] = startInput.value.split('-').map(Number);
+        popYear = y;
+        popMonth = m - 1;
+      } else {
+        const now = new Date();
+        popYear = now.getFullYear();
+        popMonth = now.getMonth();
+      }
+
+      startDateBtn.setAttribute('aria-expanded', target === 'start' ? 'true' : 'false');
+      endDateBtn.setAttribute('aria-expanded', target === 'end' ? 'true' : 'false');
+      datePopover.classList.remove('hidden');
+      renderDatePopover();
+    }
+
+    function closeDatePopover() {
+      activePickerTarget = null;
+      datePopover.classList.add('hidden');
+      startDateBtn.setAttribute('aria-expanded', 'false');
+      endDateBtn.setAttribute('aria-expanded', 'false');
+    }
+
+    function renderDatePopover() {
+      const monthDate = new Date(Date.UTC(popYear, popMonth, 1));
+      popMonthLabel.textContent = monthDate.toLocaleDateString(undefined, {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC'
+      });
+
+      const firstWeekday = monthDate.getUTCDay();
+      const daysInMonth = new Date(Date.UTC(popYear, popMonth + 1, 0)).getUTCDate();
+      const todayStr = getTodayStr();
+      const selectedVal = activePickerTarget === 'start' ? startInput.value : endInput.value;
+      const startVal = startInput.value;
+      const endVal = endInput.value;
+
+      const cells = [];
+      for (let i = 0; i < firstWeekday; i++) {
+        cells.push('<div class="h-8"></div>');
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = toDateStr(popYear, popMonth, day);
+        const isSelected = dateStr === selectedVal;
+        const isInRange = startVal && endVal && dateStr >= startVal && dateStr <= endVal;
+        const isToday = dateStr === todayStr;
+
+        let cls = 'h-8 w-8 mx-auto flex items-center justify-center rounded-full text-xs transition-all cursor-pointer ';
+        if (isSelected) {
+          cls += 'bg-gradient-to-br from-rose-500 to-pink-600 text-white font-bold shadow-sm';
+        } else if (isInRange) {
+          cls += 'bg-pink-100 text-rose-800 font-semibold hover:bg-pink-200';
+        } else {
+          cls += 'text-slate-700 hover:bg-pink-100 hover:text-rose-700 font-medium';
+        }
+
+        if (isToday && !isSelected) {
+          cls += ' ring-1 ring-rose-400';
+        }
+
+        cells.push(
+          `<button type="button" data-pop-date="${dateStr}" class="${cls}">${day}</button>`
+        );
+      }
+
+      popGrid.innerHTML = cells.join('');
+    }
+
+    function renderScaleButtons() {
+      painScaleEl.querySelectorAll('.pain-btn').forEach(btn => {
+        const val = Number(btn.getAttribute('data-pain'));
+        const isSelected = val === selectedPain;
+        btn.className = isSelected
+          ? 'pain-btn rounded-xl border border-rose-500 bg-rose-600 py-1.5 text-xs font-bold text-white cursor-pointer'
+          : 'pain-btn rounded-xl border border-pink-200 py-1.5 text-xs font-semibold text-slate-600 hover:bg-pink-50 cursor-pointer';
+      });
+      painLabelEl.textContent = selectedPain ? PAIN_LABELS[selectedPain] : 'Optional';
+
+      moodScaleEl.querySelectorAll('.mood-btn').forEach(btn => {
+        const val = Number(btn.getAttribute('data-mood'));
+        const isSelected = val === selectedMood;
+        btn.className = isSelected
+          ? 'mood-btn rounded-xl border border-rose-500 bg-rose-600 py-1.5 text-xs font-bold text-white cursor-pointer'
+          : 'mood-btn rounded-xl border border-pink-200 py-1.5 text-xs font-semibold text-slate-600 hover:bg-pink-50 cursor-pointer';
+      });
+      moodLabelEl.textContent = selectedMood ? MOOD_LABELS[selectedMood] : 'Optional';
+    }
+
+    function renderLiveCheckIn(ongoing) {
+      if (!ongoing) return;
+      const curFlow = ongoing.flow || 'Medium';
+      liveFlowOptionsEl.querySelectorAll('.live-flow-btn').forEach(btn => {
+        const isSel = btn.getAttribute('data-live-flow') === curFlow;
+        btn.className = isSel
+          ? 'live-flow-btn rounded-xl border border-rose-500 bg-rose-600 py-1.5 text-[11px] font-semibold text-white cursor-pointer'
+          : 'live-flow-btn rounded-xl border border-pink-200 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-pink-50 cursor-pointer';
+      });
+
+      livePainScaleEl.querySelectorAll('.live-pain-btn').forEach(btn => {
+        const val = Number(btn.getAttribute('data-live-pain'));
+        const isSel = val === ongoing.pain;
+        btn.className = isSel
+          ? 'live-pain-btn rounded-lg border border-rose-500 bg-rose-600 py-1 text-[11px] font-bold text-white cursor-pointer'
+          : 'live-pain-btn rounded-lg border border-pink-200 py-1 text-[11px] font-semibold text-slate-600 hover:bg-pink-50 cursor-pointer';
+      });
+
+      liveMoodScaleEl.querySelectorAll('.live-mood-btn').forEach(btn => {
+        const val = Number(btn.getAttribute('data-live-mood'));
+        const isSel = val === ongoing.mood;
+        btn.className = isSel
+          ? 'live-mood-btn rounded-lg border border-rose-500 bg-rose-600 py-1 text-[11px] font-bold text-white cursor-pointer'
+          : 'live-mood-btn rounded-lg border border-pink-200 py-1 text-[11px] font-semibold text-slate-600 hover:bg-pink-50 cursor-pointer';
+      });
+
+      const activeSet = new Set(Array.isArray(ongoing.symptoms) ? ongoing.symptoms : []);
+      liveSymptomOptionsEl.innerHTML = availableSymptoms
+        .map(sym => {
+          const isSel = activeSet.has(sym);
+          const cls = isSel
+            ? 'live-sym-btn rounded-full border border-rose-500 bg-rose-600 px-2.5 py-1 text-[11px] font-medium text-white cursor-pointer'
+            : 'live-sym-btn rounded-full border border-pink-200 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-pink-50 cursor-pointer';
+          return `<button type="button" data-live-symptom="${escapeHtml(sym)}" class="${cls}">${escapeHtml(sym)}</button>`;
+        })
+        .join('');
+
+      if (document.activeElement !== liveNotesInput) {
+        liveNotesInput.value = ongoing.notes || '';
+      }
+    }
+
+    function resetFormMode() {
+      editingId = null;
+      form.reset();
+      startInput.value = '';
+      endInput.value = '';
+      syncDateButtonLabels();
+      closeDatePopover();
+      selectedFlow = 'Medium';
+      selectedPain = null;
+      selectedMood = null;
+      selectedSymptoms.clear();
+      formTitle.textContent = 'Log a Cycle';
+      submitBtn.textContent = 'Add Cycle';
+      cancelEditBtn.classList.add('hidden');
+      renderFlowButtons();
+      renderScaleButtons();
+      renderSymptomButtons();
+      clearError();
+    }
+
+    function startEditMode(entry) {
+      editingId = entry.id;
+      startInput.value = entry.startDate;
+      endInput.value = entry.endDate || '';
+      syncDateButtonLabels();
+      closeDatePopover();
+      notesInput.value = entry.notes || '';
+      selectedFlow = entry.flow || 'Medium';
+      selectedPain = typeof entry.pain === 'number' ? entry.pain : null;
+      selectedMood = typeof entry.mood === 'number' ? entry.mood : null;
+      const entrySymptoms = Array.isArray(entry.symptoms) ? entry.symptoms : [];
+      entrySymptoms.forEach(s => {
+        if (!availableSymptoms.includes(s)) availableSymptoms.push(s);
+      });
+      selectedSymptoms = new Set(entrySymptoms);
+      formTitle.textContent = 'Edit Cycle';
+      submitBtn.textContent = 'Save Changes';
+      cancelEditBtn.classList.remove('hidden');
+      renderFlowButtons();
+      renderScaleButtons();
+      renderSymptomButtons();
+      clearError();
+      switchTab('log');
+    }
+
+    function renderFlowButtons() {
+      flowOptionsEl.querySelectorAll('.flow-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-flow') === selectedFlow;
+        if (isSelected) {
+          btn.className = isDarkMode
+            ? 'flow-btn rounded-2xl border border-rose-500 bg-rose-500/20 px-3 py-2 text-xs font-semibold text-rose-300 transition-colors cursor-pointer'
+            : 'flow-btn rounded-2xl border border-rose-500 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition-colors cursor-pointer';
+        } else {
+          btn.className = 'flow-btn rounded-2xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-rose-50 transition-colors cursor-pointer';
+        }
+      });
+    }
+
+    function renderSymptomButtons() {
+      symptomOptionsEl.innerHTML = availableSymptoms
+        .map(sym => {
+          const isSelected = selectedSymptoms.has(sym);
+          const cls = isSelected
+            ? 'symptom-btn rounded-full border border-rose-500 bg-rose-600 px-3 py-1.5 text-xs font-medium text-white transition-colors cursor-pointer'
+            : 'symptom-btn rounded-full border border-pink-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:border-rose-300 hover:bg-pink-50/50 transition-colors cursor-pointer';
+          return `<button type="button" data-symptom="${escapeHtml(sym)}" class="${cls}">${escapeHtml(sym)}</button>`;
+        })
+        .join('');
+    }
+
+    function renderHistoryFilterButtons() {
+      historyFlowFilterEl.querySelectorAll('.filter-flow-btn').forEach(btn => {
+        const isSelected = btn.getAttribute('data-filter-flow') === historyFlowFilter;
+        btn.className = isSelected
+          ? 'filter-flow-btn rounded-full bg-rose-600 px-3 py-1 text-xs font-semibold text-white transition-colors cursor-pointer'
+          : 'filter-flow-btn rounded-full border border-pink-200 bg-white px-3 py-1 text-xs font-medium text-slate-600 hover:bg-pink-50 transition-colors cursor-pointer';
+      });
+    }
+
+    function renderCalendar(stats) {
+      const monthDate = new Date(Date.UTC(calYear, calMonth, 1));
+      calMonthLabel.textContent = monthDate.toLocaleDateString(undefined, {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'UTC'
+      });
+
+      const firstWeekday = monthDate.getUTCDay();
+      const daysInMonth = new Date(Date.UTC(calYear, calMonth + 1, 0)).getUTCDate();
+      const todayStr = getTodayStr();
+
+      const cells = [];
+      for (let i = 0; i < firstWeekday; i++) {
+        cells.push('<div class="h-9"></div>');
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = toDateStr(calYear, calMonth, day);
+        const isLogged = cycles.some(c => {
+          const effEnd = getEffectiveEndDate(c);
+          return dateStr >= c.startDate && dateStr <= effEnd;
+        });
+        const isPredicted =
+          !isLogged &&
+          stats.predictedStart &&
+          stats.predictedEnd &&
+          dateStr >= stats.predictedStart &&
+          dateStr <= stats.predictedEnd;
+        const isOvulation =
+          !isLogged &&
+          !isPredicted &&
+          stats.ovulationDay &&
+          dateStr === stats.ovulationDay;
+        const isFertile =
+          !isLogged &&
+          !isPredicted &&
+          !isOvulation &&
+          stats.fertileStart &&
+          stats.fertileEnd &&
+          dateStr >= stats.fertileStart &&
+          dateStr <= stats.fertileEnd;
+        const isToday = dateStr === todayStr;
+
+        let cls = 'h-9 w-9 mx-auto flex items-center justify-center rounded-full text-xs font-medium ';
+        if (isLogged) {
+          cls += 'bg-rose-600 text-white font-semibold';
+        } else if (isPredicted) {
+          cls += 'border border-dashed border-rose-400 bg-rose-50 text-rose-700 font-semibold';
+        } else if (isOvulation) {
+          cls += 'border border-teal-400 bg-teal-100 text-teal-800 font-semibold';
+        } else if (isFertile) {
+          cls += 'border border-teal-200 bg-teal-50 text-teal-700';
+        } else {
+          cls += 'text-slate-700';
+        }
+
+        if (isToday) {
+          cls += isLogged ? ' ring-2 ring-slate-900 ring-offset-1' : ' ring-2 ring-slate-400';
+        }
+
+        const titleAttr = isOvulation
+          ? ' title="Estimated ovulation day"'
+          : isFertile
+          ? ' title="Estimated fertile window"'
+          : '';
+
+        cells.push(`<div class="flex items-center justify-center"><span class="${cls}"${titleAttr}>${day}</span></div>`);
+      }
+
+      calGrid.innerHTML = cells.join('');
+    }
+
+    function renderChart(sortedAsc) {
+      if (sortedAsc.length === 0 || typeof Chart === 'undefined') {
+        chartEmptyEl.classList.remove('hidden');
+        chartWrapperEl.classList.add('hidden');
+        if (trendsChart) {
+          trendsChart.destroy();
+          trendsChart = null;
+        }
+        return;
+      }
+
+      chartEmptyEl.classList.add('hidden');
+      chartWrapperEl.classList.remove('hidden');
+
+      const labels = sortedAsc.map(c => formatShortDate(c.startDate));
+      const periodData = sortedAsc.map(c => daysBetween(c.startDate, getEffectiveEndDate(c)) + 1);
+      const cycleData = sortedAsc.map((c, idx) => {
+        if (idx === 0) return null;
+        const gap = daysBetween(sortedAsc[idx - 1].startDate, c.startDate);
+        return gap > 0 ? gap : null;
+      });
+
+      if (trendsChart) {
+        trendsChart.destroy();
+      }
+
+      const tickColor = isDarkMode ? '#cbd5e1' : '#64748b';
+      const gridColor = isDarkMode ? 'rgba(244, 114, 182, 0.14)' : 'rgba(226, 232, 240, 0.6)';
+
+      trendsChart = new Chart(chartCanvas, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Period (days)',
+              data: periodData,
+              backgroundColor: 'rgba(225, 29, 72, 0.85)',
+              borderRadius: 6,
+              barPercentage: 0.7
+            },
+            {
+              label: 'Cycle (days)',
+              data: cycleData,
+              backgroundColor: isDarkMode ? 'rgba(148, 163, 184, 0.6)' : 'rgba(148, 163, 184, 0.45)',
+              borderRadius: 6,
+              barPercentage: 0.7
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: {
+                color: tickColor,
+                boxWidth: 10,
+                usePointStyle: true,
+                pointStyle: 'circle',
+                font: { size: 11 }
+              }
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: { color: tickColor, precision: 0, font: { size: 10 } },
+              grid: { color: gridColor }
+            },
+            x: {
+              ticks: { color: tickColor, font: { size: 10 } },
+              grid: { display: false }
+            }
+          }
+        }
+      });
+    }
+
+    function renderInsights(stats) {
+      if (!stats.flowStats || cycles.length === 0) {
+        insightsEmptyEl.classList.remove('hidden');
+        insightsContentEl.classList.add('hidden');
+        return;
+      }
+
+      insightsEmptyEl.classList.add('hidden');
+      insightsContentEl.classList.remove('hidden');
+
+      if (stats.avgPain !== null || stats.avgMood !== null) {
+        scaleAveragesEl.classList.remove('hidden');
+        scaleAveragesEl.innerHTML = `
+          <div class="rounded-2xl bg-pink-50/50 border border-pink-100 p-3 text-center">
+            <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Avg. Pain</p>
+            <p class="mt-0.5 text-base font-bold text-rose-600">${stats.avgPain !== null ? `${stats.avgPain} / 5` : '—'}</p>
+          </div>
+          <div class="rounded-2xl bg-pink-50/50 border border-pink-100 p-3 text-center">
+            <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Avg. Mood</p>
+            <p class="mt-0.5 text-base font-bold text-slate-900">${stats.avgMood !== null ? `${stats.avgMood} / 5` : '—'}</p>
+          </div>
+        `;
+      } else {
+        scaleAveragesEl.classList.add('hidden');
+      }
+
+      const { flowCounts, symptomsByFlow } = stats.flowStats;
+      const total = cycles.length;
+      const flowLevels = ['Light', 'Medium', 'Heavy'];
+
+      flowBreakdownEl.innerHTML = flowLevels
+        .map(level => {
+          const count = flowCounts[level] || 0;
+          const pct = Math.round((count / total) * 100);
+          return `
+            <div class="rounded-2xl bg-pink-50/50 border border-pink-100 p-2.5 text-center">
+              <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-500">${level}</p>
+              <p class="mt-0.5 text-base font-bold text-slate-900">${count}</p>
+              <p class="text-[10px] text-slate-500">${pct}%</p>
+            </div>
+          `;
+        })
+        .join('');
+
+      const rows = flowLevels
+        .filter(level => flowCounts[level] > 0)
+        .map(level => {
+          const symMap = symptomsByFlow[level];
+          const topSyms = Object.entries(symMap)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 3)
+            .map(([sym, cnt]) => `${escapeHtml(sym)} (${cnt})`)
+            .join(', ');
+          return `
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="font-semibold text-rose-500">${level} flow</span>
+              <span class="text-slate-600">${topSyms || 'No symptoms logged'}</span>
+            </div>
+          `;
+        })
+        .join('');
+
+      flowSymptomListEl.innerHTML = rows;
+    }
+
+    function matchesHistoryFilter(entry, query, flowFilter) {
+      const entryFlow = entry.flow || 'Medium';
+      if (flowFilter !== 'All' && entryFlow !== flowFilter) {
+        return false;
+      }
+      if (!query) return true;
+      const q = query.toLowerCase();
+      const haystack = [
+        entry.startDate,
+        entry.endDate || 'ongoing',
+        formatDisplayDate(entry.startDate),
+        entry.endDate ? formatDisplayDate(entry.endDate) : 'ongoing',
+        entryFlow,
+        entry.notes || '',
+        ...(Array.isArray(entry.symptoms) ? entry.symptoms : [])
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    }
+
+    function render() {
+      const stats = analyzeCycles(cycles);
+      const ongoing = getOngoingCycle(cycles);
+
+      if (ongoing) {
+        quickActionStart.classList.add('hidden');
+        quickActionEnd.classList.remove('hidden');
+        const dayNum = Math.max(daysBetween(ongoing.startDate, getTodayStr()) + 1, 1);
+        ongoingStatusTitle.textContent = `Period in progress • Day ${dayNum}`;
+        ongoingStatusSub.textContent = `Started ${formatDisplayDate(ongoing.startDate)}`;
+        renderLiveCheckIn(ongoing);
+      } else {
+        quickActionStart.classList.remove('hidden');
+        quickActionEnd.classList.add('hidden');
+      }
+
+      if (stats.phase) {
+        phaseTitleEl.textContent = stats.phase.title;
+        phaseDescEl.textContent = stats.phase.desc;
+        phasePillEl.textContent = stats.phase.pill;
+        phasePillEl.className = 'rounded-full bg-white/20 backdrop-blur px-2.5 py-0.5 text-[11px] font-semibold text-white shrink-0';
+      } else {
+        phaseTitleEl.textContent = 'Log a cycle to see your phase';
+        phaseDescEl.textContent = 'Your current cycle day and phase estimate will appear here.';
+        phasePillEl.className = 'hidden';
+      }
+
+      if (stats.predictedStart) {
+        nextDateEl.textContent = formatDisplayDate(stats.predictedStart);
+        const diff = daysBetween(getTodayStr(), stats.predictedStart);
+        if (diff > 1) {
+          nextCountdownEl.textContent = `In ${diff} days${stats.usedDefaultCycle ? ' (28-day est.)' : ''}`;
+        } else if (diff === 1) {
+          nextCountdownEl.textContent = `Tomorrow${stats.usedDefaultCycle ? ' (28-day est.)' : ''}`;
+        } else if (diff === 0) {
+          nextCountdownEl.textContent = 'Expected today';
+        } else {
+          nextCountdownEl.textContent = `${Math.abs(diff)} day${Math.abs(diff) === 1 ? '' : 's'} past estimate`;
+        }
+      } else {
+        nextDateEl.textContent = '—';
+        nextCountdownEl.textContent = 'Log a cycle to predict';
+      }
+
+      if (stats.avgCycle !== null) {
+        avgCycleEl.textContent = `${stats.avgCycle} days`;
+        avgCycleNoteEl.textContent = 'Between starts';
+      } else {
+        avgCycleEl.textContent = '—';
+        avgCycleNoteEl.textContent = cycles.length === 1 ? 'Log 1 more cycle' : 'Needs 2+ cycles';
+      }
+
+      if (stats.regularity) {
+        const toneClasses = {
+          emerald: 'bg-emerald-50 text-emerald-700',
+          amber: 'bg-amber-50 text-amber-700',
+          rose: 'bg-rose-50 text-rose-700'
+        };
+        regularityBadgeEl.textContent = stats.regularity.label;
+        regularityBadgeEl.className = `mt-2 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium ${toneClasses[stats.regularity.tone]}`;
+      } else {
+        regularityBadgeEl.className = 'mt-2 hidden';
+      }
+
+      if (stats.avgPeriod !== null) {
+        avgPeriodEl.textContent = `${stats.avgPeriod} days`;
+        avgPeriodNoteEl.textContent = 'Completed cycles';
+      } else {
+        avgPeriodEl.textContent = '—';
+        avgPeriodNoteEl.textContent = ongoing ? 'Ends when completed' : 'Days bleeding';
+      }
+
+      topSymptomBadgeEl.textContent = stats.topSymptom
+        ? `Top: ${stats.topSymptom}`
+        : '';
+
+      renderCalendar(stats);
+
+      const sortedAsc = [...cycles].sort((a, b) => a.startDate.localeCompare(b.startDate));
+      if (activeTab === 'insights') {
+        renderChart(sortedAsc);
+      }
+      renderInsights(stats);
+
+      const sortedDesc = [...cycles].sort((a, b) => b.startDate.localeCompare(a.startDate));
+      if (sortedDesc.length > 0) {
+        const latest = sortedDesc[0];
+        const pDays = daysBetween(latest.startDate, getEffectiveEndDate(latest)) + 1;
+        const endLabel = latest.endDate ? formatDisplayDate(latest.endDate) : 'Ongoing';
+        homeLatestEntryEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p class="text-sm font-semibold text-slate-900">${formatDisplayDate(latest.startDate)} &rarr; ${endLabel}</p>
+              <p class="mt-0.5 text-xs text-slate-500">${latest.endDate ? `${pDays} day${pDays === 1 ? '' : 's'}` : `Day ${pDays}`} &bull; ${escapeHtml(latest.flow || 'Medium')} flow</p>
+            </div>
+            <span class="rounded-full bg-pink-50 px-2.5 py-1 text-[11px] font-medium text-rose-700">${latest.endDate ? 'Latest' : 'Active'}</span>
+          </div>
+        `;
+      } else {
+        homeLatestEntryEl.innerHTML = 'No cycles logged yet. Tap <span class="font-semibold text-rose-600">Period Started Today</span> above.';
+      }
+
+      if (cycles.length === 0) {
+        cycleCountEl.textContent = '0 logged';
+        emptyStateEl.classList.remove('hidden');
+        noMatchesStateEl.classList.add('hidden');
+        cycleListEl.classList.add('hidden');
+        cycleListEl.innerHTML = '';
+        return;
+      }
+
+      emptyStateEl.classList.add('hidden');
+
+      const cycleLengthById = {};
+      sortedDesc.forEach((entry, idx) => {
+        const prevEntry = sortedDesc[idx + 1];
+        if (prevEntry) {
+          const gap = daysBetween(prevEntry.startDate, entry.startDate);
+          if (gap > 0) cycleLengthById[entry.id] = gap;
+        }
+      });
+
+      const filtered = sortedDesc.filter(entry =>
+        matchesHistoryFilter(entry, historySearchQuery, historyFlowFilter)
+      );
+
+      const isFiltered = historySearchQuery.trim() !== '' || historyFlowFilter !== 'All';
+      cycleCountEl.textContent = isFiltered
+        ? `${filtered.length} of ${cycles.length} shown`
+        : `${cycles.length} logged`;
+
+      if (filtered.length === 0) {
+        noMatchesStateEl.classList.remove('hidden');
+        cycleListEl.classList.add('hidden');
+        cycleListEl.innerHTML = '';
+        return;
+      }
+
+      noMatchesStateEl.classList.add('hidden');
+      cycleListEl.classList.remove('hidden');
+
+      cycleListEl.innerHTML = filtered
+        .map(entry => {
+          const periodDays = daysBetween(entry.startDate, getEffectiveEndDate(entry)) + 1;
+          const cycleLength = cycleLengthById[entry.id] || null;
+          const endText = entry.endDate ? formatDisplayDate(entry.endDate) : '<span class="text-rose-600">Ongoing</span>';
+
+          const flowBadge = entry.flow
+            ? `<span class="inline-block rounded-md bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700">${escapeHtml(entry.flow)} flow</span>`
+            : '';
+
+          const scalePills = [
+            typeof entry.pain === 'number' ? `<span class="inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">Pain ${entry.pain}/5</span>` : '',
+            typeof entry.mood === 'number' ? `<span class="inline-block rounded-md bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600">Mood ${entry.mood}/5</span>` : ''
+          ].filter(Boolean).join('');
+
+          const symptomPills = Array.isArray(entry.symptoms) && entry.symptoms.length > 0
+            ? entry.symptoms
+                .map(s => `<span class="inline-block rounded-full bg-pink-50 px-2 py-0.5 text-[11px] text-rose-700">${escapeHtml(s)}</span>`)
+                .join('')
+            : '';
+
+          const noteBlock = entry.notes
+            ? `<p class="mt-1.5 text-xs text-slate-600 italic">"${escapeHtml(entry.notes)}"</p>`
+            : '';
+
+          return `
+            <li class="py-3.5 flex items-start justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <p class="text-sm font-semibold text-slate-900">
+                    ${formatDisplayDate(entry.startDate)} &rarr; ${endText}
+                  </p>
+                  ${flowBadge}
+                </div>
+                <p class="mt-0.5 text-xs text-slate-500">
+                  ${entry.endDate ? `Period: <span class="font-medium text-slate-700">${periodDays}d</span>` : `<span class="font-medium text-rose-600">Day ${periodDays} (ongoing)</span>`}
+                  ${
+                    cycleLength !== null
+                      ? ` &bull; Cycle: <span class="font-medium text-slate-700">${cycleLength}d</span>`
+                      : ''
+                  }
+                </p>
+                ${scalePills ? `<div class="mt-1.5 flex flex-wrap gap-1">${scalePills}</div>` : ''}
+                ${symptomPills ? `<div class="mt-1.5 flex flex-wrap gap-1">${symptomPills}</div>` : ''}
+                ${noteBlock}
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  data-edit-id="${entry.id}"
+                  class="rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-pink-50 hover:text-slate-900 transition-colors cursor-pointer"
+                  aria-label="Edit cycle starting ${formatDisplayDate(entry.startDate)}"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  data-delete-id="${entry.id}"
+                  class="rounded-lg px-2 py-1 text-xs font-medium text-slate-500 hover:bg-rose-50 hover:text-rose-700 transition-colors cursor-pointer"
+                  aria-label="Delete cycle starting ${formatDisplayDate(entry.startDate)}"
+                >
+                  Delete
+                </button>
+              </div>
+            </li>
+          `;
+        })
+        .join('');
+    }
+
+    // 5. Event Listeners
+    navTabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        switchTab(btn.getAttribute('data-tab'));
+      });
+    });
+
+    quickLogBtn.addEventListener('click', () => {
+      switchTab('log');
+    });
+
+    homeViewAllBtn.addEventListener('click', () => {
+      switchTab('insights');
+    });
+
+    oneTapStartBtn.addEventListener('click', () => {
+      const today = getTodayStr();
+      cycles.push({
+        id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        startDate: today,
+        endDate: null,
+        flow: 'Medium',
+        pain: null,
+        mood: null,
+        symptoms: [],
+        notes: ''
+      });
+      saveCycles();
+      render();
+      showToast('Period started! Update flow, mood & symptoms below.');
+    });
+
+    oneTapEndBtn.addEventListener('click', () => {
+      const ongoing = getOngoingCycle(cycles);
+      if (!ongoing) return;
+      const today = getTodayStr();
+      const endToUse = today >= ongoing.startDate ? today : ongoing.startDate;
+      cycles = cycles.map(c => (c.id === ongoing.id ? { ...c, endDate: endToUse } : c));
+      saveCycles();
+      render();
+      showToast('Period marked as ended today!');
+    });
+
+    // Live Ongoing Check-In Listeners
+    liveFlowOptionsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.live-flow-btn');
+      const ongoing = getOngoingCycle(cycles);
+      if (!btn || !ongoing) return;
+      const flow = btn.getAttribute('data-live-flow');
+      cycles = cycles.map(c => (c.id === ongoing.id ? { ...c, flow } : c));
+      saveCycles();
+      render();
+      showToast(`Flow: ${flow}`);
+    });
+
+    livePainScaleEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.live-pain-btn');
+      const ongoing = getOngoingCycle(cycles);
+      if (!btn || !ongoing) return;
+      const val = Number(btn.getAttribute('data-live-pain'));
+      const nextPain = ongoing.pain === val ? null : val;
+      cycles = cycles.map(c => (c.id === ongoing.id ? { ...c, pain: nextPain } : c));
+      saveCycles();
+      render();
+      showToast(nextPain ? `Pain: ${nextPain}/5` : 'Pain cleared');
+    });
+
+    liveMoodScaleEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.live-mood-btn');
+      const ongoing = getOngoingCycle(cycles);
+      if (!btn || !ongoing) return;
+      const val = Number(btn.getAttribute('data-live-mood'));
+      const nextMood = ongoing.mood === val ? null : val;
+      cycles = cycles.map(c => (c.id === ongoing.id ? { ...c, mood: nextMood } : c));
+      saveCycles();
+      render();
+      showToast(nextMood ? `Mood: ${nextMood}/5` : 'Mood cleared');
+    });
+
+    liveSymptomOptionsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.live-sym-btn');
+      const ongoing = getOngoingCycle(cycles);
+      if (!btn || !ongoing) return;
+      const sym = btn.getAttribute('data-live-symptom');
+      const set = new Set(Array.isArray(ongoing.symptoms) ? ongoing.symptoms : []);
+      if (set.has(sym)) {
+        set.delete(sym);
+      } else {
+        set.add(sym);
+      }
+      cycles = cycles.map(c => (c.id === ongoing.id ? { ...c, symptoms: Array.from(set) } : c));
+      saveCycles();
+      render();
+    });
+
+    liveSaveNoteBtn.addEventListener('click', () => {
+      const ongoing = getOngoingCycle(cycles);
+      if (!ongoing) return;
+      const note = liveNotesInput.value.trim();
+      cycles = cycles.map(c => (c.id === ongoing.id ? { ...c, notes: note } : c));
+      saveCycles();
+      render();
+      showToast('Note saved!');
+    });
+
+    themeBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const themeKey = btn.getAttribute('data-theme');
+        applyTheme(themeKey);
+        saveTheme(themeKey);
+      });
+    });
+
+    darkToggleBtn.addEventListener('click', () => {
+      const next = !isDarkMode;
+      saveDarkMode(next);
+      applyDarkMode(next);
+      renderFlowButtons();
+    });
+
+    startDateBtn.addEventListener('click', () => openDatePopover('start'));
+    endDateBtn.addEventListener('click', () => openDatePopover('end'));
+
+    popPrevBtn.addEventListener('click', () => {
+      popMonth -= 1;
+      if (popMonth < 0) {
+        popMonth = 11;
+        popYear -= 1;
+      }
+      renderDatePopover();
+    });
+
+    popNextBtn.addEventListener('click', () => {
+      popMonth += 1;
+      if (popMonth > 11) {
+        popMonth = 0;
+        popYear += 1;
+      }
+      renderDatePopover();
+    });
+
+    popGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-pop-date]');
+      if (!btn || !activePickerTarget) return;
+      const chosen = btn.getAttribute('data-pop-date');
+      if (activePickerTarget === 'start') {
+        startInput.value = chosen;
+      } else {
+        endInput.value = chosen;
+      }
+      syncDateButtonLabels();
+      closeDatePopover();
+    });
+
+    popTodayBtn.addEventListener('click', () => {
+      if (!activePickerTarget) return;
+      const today = getTodayStr();
+      if (activePickerTarget === 'start') {
+        startInput.value = today;
+      } else {
+        endInput.value = today;
+      }
+      syncDateButtonLabels();
+      closeDatePopover();
+    });
+
+    popClearBtn.addEventListener('click', () => {
+      if (!activePickerTarget) return;
+      if (activePickerTarget === 'start') {
+        startInput.value = '';
+      } else {
+        endInput.value = '';
+      }
+      syncDateButtonLabels();
+      closeDatePopover();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (datePopover.classList.contains('hidden')) return;
+      const insidePopover = datePopover.contains(e.target);
+      const insideStart = startDateBtn.contains(e.target);
+      const insideEnd = endDateBtn.contains(e.target);
+      if (!insidePopover && !insideStart && !insideEnd) {
+        closeDatePopover();
+      }
+    });
+
+    flowOptionsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.flow-btn');
+      if (!btn) return;
+      selectedFlow = btn.getAttribute('data-flow');
+      renderFlowButtons();
+    });
+
+    painScaleEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.pain-btn');
+      if (!btn) return;
+      const val = Number(btn.getAttribute('data-pain'));
+      selectedPain = selectedPain === val ? null : val;
+      renderScaleButtons();
+    });
+
+    moodScaleEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.mood-btn');
+      if (!btn) return;
+      const val = Number(btn.getAttribute('data-mood'));
+      selectedMood = selectedMood === val ? null : val;
+      renderScaleButtons();
+    });
+
+    symptomOptionsEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.symptom-btn');
+      if (!btn) return;
+      const sym = btn.getAttribute('data-symptom');
+      if (selectedSymptoms.has(sym)) {
+        selectedSymptoms.delete(sym);
+      } else {
+        selectedSymptoms.add(sym);
+      }
+      renderSymptomButtons();
+    });
+
+    function addCustomSymptom() {
+      const val = customSymptomInput.value.trim();
+      if (!val) return;
+      if (!availableSymptoms.includes(val)) {
+        availableSymptoms.push(val);
+        saveCustomSymptoms();
+      }
+      selectedSymptoms.add(val);
+      customSymptomInput.value = '';
+      renderSymptomButtons();
+      render();
+    }
+
+    addSymptomBtn.addEventListener('click', addCustomSymptom);
+    customSymptomInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        addCustomSymptom();
+      }
+    });
+
+    cancelEditBtn.addEventListener('click', () => {
+      resetFormMode();
+      switchTab('insights');
+    });
+
+    calPrevBtn.addEventListener('click', () => {
+      calMonth -= 1;
+      if (calMonth < 0) {
+        calMonth = 11;
+        calYear -= 1;
+      }
+      renderCalendar(analyzeCycles(cycles));
+    });
+
+    calNextBtn.addEventListener('click', () => {
+      calMonth += 1;
+      if (calMonth > 11) {
+        calMonth = 0;
+        calYear += 1;
+      }
+      renderCalendar(analyzeCycles(cycles));
+    });
+
+    historySearchInput.addEventListener('input', () => {
+      historySearchQuery = historySearchInput.value.trim();
+      render();
+    });
+
+    historyFlowFilterEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('.filter-flow-btn');
+      if (!btn) return;
+      historyFlowFilter = btn.getAttribute('data-filter-flow');
+      renderHistoryFilterButtons();
+      render();
+    });
+
+    clearHistoryFiltersBtn.addEventListener('click', () => {
+      historySearchQuery = '';
+      historyFlowFilter = 'All';
+      historySearchInput.value = '';
+      renderHistoryFilterButtons();
+      render();
+    });
+
+    function csvCell(val) {
+      const s = String(val ?? '');
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+
+    exportCsvBtn.addEventListener('click', () => {
+      if (cycles.length === 0) {
+        showBackupStatus('Log at least one cycle before exporting.', true);
+        return;
+      }
+      const sorted = [...cycles].sort((a, b) => a.startDate.localeCompare(b.startDate));
+      const header = ['Start Date', 'End Date', 'Period Days', 'Flow', 'Pain (1-5)', 'Mood (1-5)', 'Symptoms', 'Notes'];
+      const rows = sorted.map(c => [
+        c.startDate,
+        c.endDate || 'Ongoing',
+        daysBetween(c.startDate, getEffectiveEndDate(c)) + 1,
+        c.flow || 'Medium',
+        c.pain ?? '',
+        c.mood ?? '',
+        Array.isArray(c.symptoms) ? c.symptoms.join('; ') : '',
+        c.notes || ''
+      ]);
+      const csvText = [header, ...rows].map(r => r.map(csvCell).join(',')).join('\n');
+      const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cyclelog-history-${getTodayStr()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showBackupStatus(`Exported ${cycles.length} cycle${cycles.length === 1 ? '' : 's'} as CSV.`);
+    });
+
+    exportBtn.addEventListener('click', () => {
+      if (cycles.length === 0) {
+        showBackupStatus('Log at least one cycle before exporting.', true);
+        return;
+      }
+      const blob = new Blob([JSON.stringify(cycles, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `cyclelog-backup-${getTodayStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showBackupStatus(`Exported ${cycles.length} cycle${cycles.length === 1 ? '' : 's'} as JSON.`);
+    });
+
+    importBtn.addEventListener('click', () => {
+      importFileInput.click();
+    });
+
+    importFileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (!Array.isArray(parsed)) throw new Error('Invalid format');
+          const valid = parsed.filter(
+            item => item && typeof item.startDate === 'string'
+          );
+          if (valid.length === 0) {
+            showBackupStatus('No valid cycle entries found in that file.', true);
+            return;
+          }
+          cycles = valid.map(item => ({
+            id: item.id || (Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
+            startDate: item.startDate,
+            endDate: typeof item.endDate === 'string' && item.endDate ? item.endDate : null,
+            flow: item.flow || 'Medium',
+            pain: typeof item.pain === 'number' ? item.pain : null,
+            mood: typeof item.mood === 'number' ? item.mood : null,
+            symptoms: Array.isArray(item.symptoms) ? item.symptoms : [],
+            notes: typeof item.notes === 'string' ? item.notes : ''
+          }));
+          cycles.forEach(c => {
+            c.symptoms.forEach(s => {
+              if (!availableSymptoms.includes(s)) availableSymptoms.push(s);
+            });
+          });
+          saveCustomSymptoms();
+          saveCycles();
+          resetFormMode();
+          render();
+          showBackupStatus(`Imported ${cycles.length} cycle${cycles.length === 1 ? '' : 's'}.`);
+        } catch {
+          showBackupStatus('Could not read that JSON file. Please check the format.', true);
+        }
+        importFileInput.value = '';
+      };
+      reader.readAsText(file);
+    });
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      clearError();
+
+      const startDate = startInput.value;
+      const endDate = endInput.value || null;
+      const notes = notesInput.value.trim();
+
+      if (!startDate) {
+        showError('Please choose a start date.');
+        return;
+      }
+
+      if (endDate) {
+        if (endDate < startDate) {
+          showError('End date cannot be earlier than the start date.');
+          return;
+        }
+        const periodDays = daysBetween(startDate, endDate) + 1;
+        if (periodDays > 20) {
+          showError('That range is over 20 days—double-check your start and end dates.');
+          return;
+        }
+      }
+
+      const wasEditing = Boolean(editingId);
+      if (wasEditing) {
+        cycles = cycles.map(c =>
+          c.id === editingId
+            ? {
+                ...c,
+                startDate,
+                endDate,
+                flow: selectedFlow,
+                pain: selectedPain,
+                mood: selectedMood,
+                symptoms: Array.from(selectedSymptoms),
+                notes
+              }
+            : c
+        );
+      } else {
+        cycles.push({
+          id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+          startDate,
+          endDate,
+          flow: selectedFlow,
+          pain: selectedPain,
+          mood: selectedMood,
+          symptoms: Array.from(selectedSymptoms),
+          notes
+        });
+      }
+
+      saveCycles();
+      resetFormMode();
+      render();
+      switchTab('home');
+      showToast(wasEditing ? 'Cycle updated!' : 'Cycle logged!');
+    });
+
+    cycleListEl.addEventListener('click', (e) => {
+      const editBtn = e.target.closest('[data-edit-id]');
+      if (editBtn) {
+        const id = editBtn.getAttribute('data-edit-id');
+        const entry = cycles.find(c => c.id === id);
+        if (entry) startEditMode(entry);
+        return;
+      }
+
+      const deleteBtn = e.target.closest('[data-delete-id]');
+      if (deleteBtn) {
+        const id = deleteBtn.getAttribute('data-delete-id');
+        if (editingId === id) resetFormMode();
+        cycles = cycles.filter(c => c.id !== id);
+        saveCycles();
+        render();
+        showToast('Cycle deleted');
+      }
+    });
+
+    // Initial render
+    applyDarkMode(isDarkMode);
+    switchTab('home');
+    syncDateButtonLabels();
+    renderFlowButtons();
+    renderScaleButtons();
+    renderSymptomButtons();
+    renderHistoryFilterButtons();
+    render();
+  </script>
+</body>
+</html>
