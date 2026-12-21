@@ -1,1 +1,8 @@
-
+{
+  "appId": "com.saurav.cyclelog",
+  "appName": "CycleLog",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
