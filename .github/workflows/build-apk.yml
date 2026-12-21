@@ -34,6 +34,11 @@ jobs:
           fi
           npx cap sync android
 
+      - name: Generate Android app icon
+        run: |
+          npm install --save-dev @capacitor/assets
+          npx @capacitor/assets generate --android --iconBackgroundColor '#fff1f5' --iconBackgroundColorDark '#160d18'
+
       - name: Build Debug APK
         working-directory: android
         run: |
